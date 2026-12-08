@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>Escola be.smart</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@300;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/styles.css">
+<link rel="icon" href="assets/simbolo.png" type="image/png">
+</head>
+<body>
+
+<header class="topbar" id="topbar" hidden>
+  <div class="topbar-in">
+    <button class="icon-btn only-mobile" id="btnMenu" aria-label="Abrir menu">
+      <svg viewBox="0 0 16 16" width="16" height="16"><path d="M2 4H14M2 8H14M2 12H14" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+    </button>
+    <a class="brand" href="#/" aria-label="Escola be.smart, início"><img class="logo-light" src="assets/logo-escura.png" alt="be.smart"><img class="logo-dark" src="assets/logo-branca.png" alt="be.smart"><span class="sub">Escola</span></a>
+    <nav class="mainnav" id="mainnav" aria-label="Navegação principal"></nav>
+    <div class="topbar-actions">
+      <button class="icon-btn" id="btnTheme" aria-label="Alternar tema claro e escuro">
+        <svg viewBox="0 0 16 16" width="15" height="15"><path d="M13.5 9.5A6 6 0 116.5 2.5 5 5 0 0013.5 9.5Z" stroke="currentColor" stroke-width="1.3" fill="none" stroke-linejoin="round"/></svg>
+      </button>
+      <div class="usermenu">
+        <button class="user-btn" id="btnUser" aria-haspopup="true" aria-expanded="false"><span class="avatar" id="avatar"></span><span class="user-name" id="userName"></span></button>
+        <div class="dropdown" id="userDrop" hidden>
+          <a href="#/aprendizado">Meu aprendizado</a>
+          <a href="#/perfil">Meu perfil</a>
+          <button type="button" id="btnLogout">Sair</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+<div class="drawer-bg" id="drawerBg" hidden></div>
+<aside class="drawer" id="drawer" hidden aria-label="Menu"></aside>
+
+<main id="app" class="app" tabindex="-1"><div class="boot"><img src="assets/simbolo.png" alt="Carregando"></div></main>
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+<div id="modal" class="modal" hidden><div class="modal-card" role="dialog" aria-modal="true"></div></div>
+
+<script src="config.js"></script>
+<script src="vendor/supabase.js"></script>
+<script src="assets/app.js"></script>
+<script src="assets/admin.js"></script>
+</body>
+</html>
