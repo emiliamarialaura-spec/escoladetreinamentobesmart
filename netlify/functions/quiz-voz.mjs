@@ -3,7 +3,7 @@
 import { configurado, usuarioDoToken, sb } from "../lib/ranking-core.mjs";
 
 const GEMINI = process.env.GEMINI_API_KEY || "";
-const MODELOS = [process.env.GEMINI_MODEL, "gemini-flash-latest", "gemini-flash-lite-latest", "gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash"].filter(Boolean);
+const MODELOS = [process.env.GEMINI_MODEL, "gemini-flash-lite-latest", "gemini-2.5-flash-lite", "gemini-2.0-flash", "gemini-flash-latest"].filter(Boolean);
 const resp = (status, corpo) => new Response(JSON.stringify(corpo), { status, headers: { "content-type": "application/json" } });
 const semTravessao = (s) => String(s || "").replace(/\s*[—–]\s*/g, ", ").trim();
 
@@ -23,12 +23,19 @@ Regras:
 
 Responda só em JSON: {"correta": true ou false, "comentario": "..."}`;
   let ultimoErro = "";
+  const fim = Date.now() + 8500; // a função do Netlify tem 10 segundos
   for (const modelo of MODELOS) {
-    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent`, {
-      method: "POST",
-      headers: { "content-type": "application/json", "x-goog-api-key": GEMINI },
-      body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { temperature: 0, responseMimeType: "application/json" } }),
-    });
+    const resta = fim - Date.now();
+    if (resta < 1500) break;
+    const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), Math.min(resta, 6000));
+    let r;
+    try {
+      r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent`, {
+        method: "POST", signal: ctl.signal,
+        headers: { "content-type": "application/json", "x-goog-api-key": GEMINI },
+        body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { temperature: 0, maxOutputTokens: 300, responseMimeType: "application/json" } }),
+      });
+    } catch (e) { ultimoErro = `${modelo}: demorou`; continue; } finally { clearTimeout(t); }
     if ([400, 404, 429, 500, 503].includes(r.status)) { ultimoErro = `${modelo}: ${r.status}`; continue; }
     if (!r.ok) throw new Error("A IA não respondeu (" + r.status + ").");
     const d = await r.json();
