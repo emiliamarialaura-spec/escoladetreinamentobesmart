@@ -56,6 +56,7 @@ E.on('/ranking', async () => {
   papel = admin && !(S.rk && S.rk.papel === 'comercial') ? 'lider' : (S.rk ? S.rk.papel : 'comercial');
   euLider = S.rk ? S.rk.nome : '';
   vendas = [{ prod: 'consorcio', valor: '', novo: false }];
+  aba = papel === 'lider' ? 'ranking' : 'desempenho';
   const visiveis = R.calcular(base.comerciais).ordenada.filter((x) => !ocultos.has(x.nome));
   if (papel === 'lider') {
     eu = guardar.get('rk_ver') || '';
