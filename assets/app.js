@@ -214,6 +214,7 @@ async function downloadFile(path, name, detail) {
   } catch (e) { toast(errMsg(e)); }
 }
 window.Escola.downloadFile = downloadFile;
+window.Escola.showResult = (...a) => showResult(...a);
 
 /* ---------------------------------------------------------- navegação */
 const NAV = [
@@ -730,6 +731,7 @@ on('/quiz/:id', async (id) => {
     <div class="meta"><a href="#/curso/${info.course.id}">${esc(info.course.title)}</a><span class="dot-sep">${z.kind === 'final' ? 'Avaliação final' : 'Quiz'}</span></div>
     <h1 class="h1" style="margin-top:8px">${esc(z.title)}</h1><hr class="rule">
     ${z.description ? `<p class="lead">${esc(z.description)}</p>` : ''}
+    ${z.modo_voz ? `<div class="notice" style="margin-top:24px"><b>Quiz por voz.</b> A IA lê cada pergunta, você responde falando e ela diz na hora se acertou. Sem alternativas. Use o Chrome, deixe o microfone liberado e fique nesta tela: cada pergunta tem até 2 minutos, e o tempo e as saídas da tela ficam registrados.</div>` : ''}
     <div class="grid g4" style="margin-top:24px">
       <div class="card soft stat"><div class="n">${z.pass_pct}%</div><div class="l">nota mínima</div></div>
       <div class="card soft stat"><div class="n">${z.num_questions || '·'}</div><div class="l">${z.num_questions ? 'questões sorteadas' : 'questões do banco'}</div></div>
@@ -746,7 +748,12 @@ on('/quiz/:id', async (id) => {
   const sb2 = document.getElementById('startQ');
   if (sb2) sb2.onclick = async () => {
     sb2.disabled = true;
-    try { const data = await rpc('start_quiz', { p_quiz: id }); runQuiz(z, info, data, next); }
+    if (z.modo_voz) {
+      if (!window.Escola.vozSuportada || !window.Escola.vozSuportada()) { toast('O quiz por voz funciona no Google Chrome ou no Microsoft Edge. Abra a Escola em um deles.', 6000); sb2.disabled = false; return; }
+      try { const st = await navigator.mediaDevices.getUserMedia({ audio: true }); st.getTracks().forEach(t => t.stop()); }
+      catch (e) { toast('Libere o microfone para fazer o quiz por voz (cadeado ao lado do endereço do site).', 6000); sb2.disabled = false; return; }
+    }
+    try { const data = await rpc('start_quiz', { p_quiz: id }); (z.modo_voz ? window.Escola.runQuizVoz : runQuiz)(z, info, data, next); }
     catch (e) { toast(errMsg(e)); sb2.disabled = false; }
   };
 });

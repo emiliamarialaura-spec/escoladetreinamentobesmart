@@ -54,3 +54,13 @@
 .rk-acesso select{min-width:220px;width:auto}
 .rk-pct{display:grid;grid-template-columns:1fr 120px;gap:8px 16px;align-items:center}
 .rk-venda .field{margin-bottom:0}
+/* quiz por voz */
+.vz-mic{display:flex;align-items:center;gap:12px;margin-top:24px;padding:14px 18px;border-radius:var(--r);background:var(--surface);color:var(--fg2);font-weight:500}
+.vz-dot{width:12px;height:12px;border-radius:50%;background:var(--fg4);flex-shrink:0}
+.vz-mic.on .vz-dot{background:var(--accent);animation:vzPulso 1.2s infinite}
+.vz-mic.ok .vz-dot{background:#2E9E5B}.vz-mic.erro .vz-dot{background:#D64545}
+@keyframes vzPulso{0%{box-shadow:0 0 0 0 rgba(153,102,255,.5)}100%{box-shadow:0 0 0 14px rgba(153,102,255,0)}}
+.vz-fala{min-height:48px;margin-top:16px;font-size:18px;color:var(--fg);line-height:1.5}
+.vz-retorno{margin-top:16px;padding:16px 20px;border-radius:var(--r);border-left:4px solid}
+.vz-retorno.ok{border-color:#2E9E5B;background:rgba(46,158,91,.08)}.vz-retorno.no{border-color:#D64545;background:rgba(214,69,69,.08)}
+.vz-retorno p{margin-top:4px;color:var(--fg2)}

@@ -11,7 +11,7 @@ const $app = document.getElementById('app');
 const ADM = { admin: true };
 
 const NAV = [['#/admin', 'Painel'], ['#/admin/colaboradores', 'Colaboradores'], ['#/admin/lote', 'Matrícula em lote'], ['#/admin/grupos', 'Grupos'], ['#/admin/cursos', 'Cursos'],
-  ['#/admin/trilhas', 'Trilhas'], ['#/admin/relatorios', 'Relatórios'], ['#/admin/ranking', 'Ranking'], ['#/admin/biblioteca', 'Biblioteca'], ['#/admin/acessos', 'Acessos'], ['#/admin/historico', 'Histórico de ações'], ['#/admin/importar', 'Importar conteúdo']];
+  ['#/admin/trilhas', 'Trilhas'], ['#/admin/relatorios', 'Relatórios'], ['#/admin/ranking', 'Ranking'], ['#/admin/quiz-voz', 'Quiz por voz'], ['#/admin/biblioteca', 'Biblioteca'], ['#/admin/acessos', 'Acessos'], ['#/admin/historico', 'Histórico de ações'], ['#/admin/importar', 'Importar conteúdo']];
 function shell(title, kicker, body) {
   const cur = location.hash;
   const on = (h) => h === '#/admin' ? cur === '#/admin' : cur.startsWith(h);
@@ -560,12 +560,17 @@ E.on('/admin/quiz/:id', async (id) => {
     box.parentElement.querySelector('.h1').textContent = z.title;
     // índice de acerto por questão
     const stat = {}; atts.forEach(a => (a.question_ids || []).forEach(qid => { const s = stat[qid] = stat[qid] || { n: 0, ok: 0 }; s.n++; const right = opts.find(o => o.question_id === qid && o.is_correct); if (right && a.answers && a.answers[qid] === right.id) s.ok++; }));
-    box.innerHTML = `<div class="row" style="margin-bottom:24px"><a class="btn btn-ghost btn-sm" href="#/admin/curso/${c.id}">${esc(c.title)}</a><button class="btn btn-secondary btn-sm" id="zCfg">Regras do quiz</button><a class="btn btn-ghost btn-sm" href="#/quiz/${id}">Ver como aluno</a></div>
+    box.innerHTML = `<div class="row" style="margin-bottom:24px"><a class="btn btn-ghost btn-sm" href="#/admin/curso/${c.id}">${esc(c.title)}</a><button class="btn btn-secondary btn-sm" id="zCfg">Regras do quiz</button><button class="btn ${z.modo_voz ? 'btn-primary' : 'btn-secondary'} btn-sm" id="zVoz">Quiz por voz · ${z.modo_voz ? 'ligado' : 'desligado'}</button><a class="btn btn-ghost btn-sm" href="#/quiz/${id}">Ver como aluno</a></div>
       <p class="muted">${z.kind === 'final' ? 'Avaliação final' : 'Quiz'} · nota mínima ${z.pass_pct}% · ${z.max_attempts ? z.max_attempts + ' tentativas' : 'tentativas ilimitadas'}${z.time_limit_min ? ' · ' + z.time_limit_min + ' min' : ''}${z.num_questions ? ' · sorteia ' + z.num_questions + ' de ' + qs.length : ' · ' + qs.length + ' questões'} · ${atts.length} tentativa(s) enviada(s)</p>
       <div style="margin-top:24px">${qs.map((x, k) => { const os = opts.filter(o => o.question_id === x.id); const s = stat[x.id]; return `<div class="editor-block"><div class="row" style="justify-content:space-between"><span class="kicker">Questão ${pad2(k + 1)}${s ? ` · ${Math.round(s.ok * 100 / s.n)}% de acerto em ${s.n}` : ''}</span><span><button class="link-btn" data-qed="${x.id}">Editar</button> · <button class="link-btn" data-qdel="${x.id}">Excluir</button></span></div>
         ${x.case_text ? `<div class="qcase" style="margin:12px 0"><span class="kicker">Case</span>${esc(x.case_text)}</div>` : ''}<div class="h3" style="margin-top:8px">${esc(x.prompt)}</div>
         <ul class="list-plain" style="margin-top:8px">${os.map(o => `<li>${o.is_correct ? '<span class="chip solid">Certa</span> ' : ''}${esc(o.text)}</li>`).join('')}</ul>${x.explanation ? `<p class="mini" style="margin-top:8px">Explicação: ${esc(x.explanation)}</p>` : ''}</div>`; }).join('') || '<div class="empty">Nenhuma questão ainda.</div>'}</div>
       <button class="btn btn-primary" id="qAdd" style="margin-top:16px">Adicionar questão</button>`;
+    box.querySelector('#zVoz').onclick = async () => {
+      const liga = !z.modo_voz;
+      if (!(await confirmBox(liga ? 'Ligar o quiz por voz? A IA lê as perguntas sem as alternativas e o comercial responde falando. A nota mínima e as tentativas continuam as mesmas.' : 'Desligar o quiz por voz? O quiz volta a ser de múltipla escolha.', liga ? 'Ligar' : 'Desligar'))) return;
+      try { await q(sb.from('quizzes').update({ modo_voz: liga }).eq('id', id)); E.invalidate(); toast(liga ? 'Quiz por voz ligado' : 'Quiz por voz desligado'); draw(); } catch (e) { toast(errMsg(e)); }
+    };
     box.querySelector('#zCfg').onclick = () => quizSettings(z, mods, lessons).then(r => { if (r === 'deleted') location.hash = '#/admin/curso/' + c.id; else if (r) draw(); });
     box.querySelector('#qAdd').onclick = () => questionForm(id, null, [], qs.length + 1).then(ok => ok && draw());
     box.querySelectorAll('[data-qed]').forEach(b => b.onclick = () => questionForm(id, qs.find(x => x.id === b.dataset.qed), opts.filter(o => o.question_id === b.dataset.qed)).then(ok => ok && draw()));
