@@ -3,7 +3,7 @@
 import { configurado, usuarioDoToken, sb } from "../lib/ranking-core.mjs";
 
 const GEMINI = process.env.GEMINI_API_KEY || "";
-const MODELOS = [process.env.GEMINI_MODEL, "gemini-flash-latest", "gemini-2.5-flash", "gemini-2.0-flash"].filter(Boolean);
+const MODELOS = [process.env.GEMINI_MODEL, "gemini-flash-latest", "gemini-flash-lite-latest", "gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash"].filter(Boolean);
 const resp = (status, corpo) => new Response(JSON.stringify(corpo), { status, headers: { "content-type": "application/json" } });
 const semTravessao = (s) => String(s || "").replace(/\s*[—–]\s*/g, ", ").trim();
 
@@ -29,15 +29,14 @@ Responda só em JSON: {"correta": true ou false, "comentario": "..."}`;
       headers: { "content-type": "application/json", "x-goog-api-key": GEMINI },
       body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { temperature: 0, responseMimeType: "application/json" } }),
     });
-    if (r.status === 404 || r.status === 400) { ultimoErro = `${modelo}: ${r.status}`; continue; }
-    if (r.status === 429) throw new Error("A IA está com muitas correções ao mesmo tempo. Espere alguns segundos e responda de novo.");
+    if ([400, 404, 429, 500, 503].includes(r.status)) { ultimoErro = `${modelo}: ${r.status}`; continue; }
     if (!r.ok) throw new Error("A IA não respondeu (" + r.status + ").");
     const d = await r.json();
     const txt = (((d.candidates || [])[0] || {}).content || {}).parts?.map((p) => p.text).join("") || "";
     const j = JSON.parse(txt.replace(/^```json|```$/g, "").trim());
     return { correta: !!j.correta, comentario: semTravessao(j.comentario) };
   }
-  throw new Error("Nenhum modelo da IA disponível (" + ultimoErro + ").");
+  throw new Error("A IA está ocupada agora. Espere alguns segundos e tente de novo. (" + ultimoErro + ")");
 }
 
 export default async (req) => {
