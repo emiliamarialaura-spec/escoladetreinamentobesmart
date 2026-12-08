@@ -224,7 +224,7 @@ function renderChrome() {
   const logged = !!(S.session && S.profile);
   top.hidden = !logged;
   if (!logged) return;
-  const nav = NAV.slice(0, 4).concat(S.profile.role === 'admin' || S.rk ? [['#/ranking', 'Ranking']] : [], NAV.slice(4), S.profile.role === 'admin' ? [['#/admin', 'Administração']] : []);
+  const nav = NAV.concat(S.profile.role === 'admin' || S.rk ? [['#/ranking', 'Ranking']] : [], S.profile.role === 'admin' ? [['#/admin', 'Administração']] : []);
   const cur = location.hash || '#/';
   const isOn = (h) => h === '#/' ? (cur === '#/' || cur === '' || cur === '#') : cur.startsWith(h);
   document.getElementById('mainnav').innerHTML = nav.map(([h, t]) => `<a href="${h}" class="${isOn(h) ? 'on' : ''}">${t}</a>`).join('');
