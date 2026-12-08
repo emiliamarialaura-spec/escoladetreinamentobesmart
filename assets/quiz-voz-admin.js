@@ -32,7 +32,7 @@ E.on('/admin/quiz-voz', async () => {
   }).sort((x, y) => new Date(y.data) - new Date(x.data));
   const ligados = quizzes.filter((z) => z.modo_voz);
 
-  box.innerHTML = `<div class="notice" style="margin-bottom:24px">Cada linha é uma tentativa. <b>Demorou</b> = mais de 1 minuto para responder. <b>Possível consulta</b> = mais de 2 minutos (a pergunta conta como erro). Saídas da tela = vezes que a pessoa trocou de aba ou de janela durante as perguntas.
+  box.innerHTML = `<div class="notice" style="margin-bottom:24px">Cada linha é uma tentativa. <b>Demorou</b> = mais de 1 minuto para responder. <b>Possível consulta</b> = mais de 2 minutos. Saídas da tela = vezes que a pessoa trocou de aba ou de janela durante as perguntas.
     ${ligados.length ? `<br>Quizzes com voz ligada: ${ligados.map((z) => esc(z.title)).join(', ')}.` : '<br>Nenhum quiz com voz ligada ainda. Ligue em Cursos › quiz › Quiz por voz.'}</div>
     <div class="toolbar"><div class="field"><label>Quiz</label><select class="input" id="fz"><option value="">Todos</option>${[...new Set(lista.map((t) => t.quiz))].map((id) => `<option value="${id}">${esc(nomeQ(id))}</option>`).join('')}</select></div>
     <div class="field" style="flex:1"><label>Buscar pessoa</label><input class="input" id="fp" placeholder="Nome"></div>

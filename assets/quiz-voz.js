@@ -9,7 +9,7 @@ const E = window.Escola;
 const { S, esc, rpc, toast, errMsg } = E;
 const $app = document.getElementById('app');
 const Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
-const LIMITE = 120, AMARELO = 60, SILENCIO = 3000;
+const AMARELO = 60, SILENCIO = 3000;
 
 E.vozSuportada = () => !!(Rec && window.speechSynthesis);
 
@@ -72,7 +72,6 @@ E.runQuizVoz = async function (z, info, data, next) {
           const s = Math.floor((Date.now() - inicio) / 1000);
           const t = el('vzTempo'); if (!t) return;
           t.textContent = mmss(s); t.classList.toggle('low', s >= AMARELO);
-          if (s >= LIMITE) encerrar(true);
         }, 250);
       }
       rec = new Rec(); rec.lang = 'pt-BR'; rec.continuous = true; rec.interimResults = true;

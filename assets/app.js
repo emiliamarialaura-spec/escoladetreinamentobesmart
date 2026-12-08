@@ -731,7 +731,7 @@ on('/quiz/:id', async (id) => {
     <div class="meta"><a href="#/curso/${info.course.id}">${esc(info.course.title)}</a><span class="dot-sep">${z.kind === 'final' ? 'Avaliação final' : 'Quiz'}</span></div>
     <h1 class="h1" style="margin-top:8px">${esc(z.title)}</h1><hr class="rule">
     ${z.description ? `<p class="lead">${esc(z.description)}</p>` : ''}
-    ${z.modo_voz ? `<div class="notice" style="margin-top:24px"><b>Quiz por voz.</b> A IA lê cada pergunta, você responde falando e ela diz na hora se acertou. Sem alternativas. Use o Chrome, deixe o microfone liberado e fique nesta tela: cada pergunta tem até 2 minutos, e o tempo e as saídas da tela ficam registrados.</div>` : ''}
+    ${z.modo_voz ? `<div class="notice" style="margin-top:24px"><b>Quiz por voz.</b> A IA lê cada pergunta, você responde falando e ela diz na hora se acertou. Sem alternativas. Use o Chrome, deixe o microfone liberado e fique nesta tela: o tempo de resposta e as saídas da tela ficam registrados.</div>` : ''}
     <div class="grid g4" style="margin-top:24px">
       <div class="card soft stat"><div class="n">${z.pass_pct}%</div><div class="l">nota mínima</div></div>
       <div class="card soft stat"><div class="n">${z.num_questions || '·'}</div><div class="l">${z.num_questions ? 'questões sorteadas' : 'questões do banco'}</div></div>

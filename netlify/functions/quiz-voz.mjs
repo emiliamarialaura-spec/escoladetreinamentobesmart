@@ -47,6 +47,13 @@ export default async (req) => {
   const user = token && (await usuarioDoToken(token));
   if (!user || !user.id) return resp(401, { erro: "Sessão expirada. Entre de novo na Escola." });
   const b = await req.json().catch(() => ({}));
+  if (b.teste) { // conferência da chave pela administração, sem criar tentativa
+    const [pf] = await sb(`profiles?id=eq.${encodeURIComponent(user.id)}&select=role`);
+    if (!pf || pf.role !== "admin") return resp(403, { erro: "Só a administração." });
+    if (!GEMINI) return resp(500, { erro: "Falta configurar a chave GEMINI_API_KEY no Netlify." });
+    try { return resp(200, await julgar({ pergunta: "Quais são as etapas do Kanban de leads?", alternativas: ["Prospecção, venda e pausado", "Contato, proposta e fechamento"], certa: "Prospecção, venda e pausado", fala: "é prospecção, depois a venda e tem o pausado", nome: "Maria" })); }
+    catch (e) { return resp(500, { erro: e.message }); }
+  }
   const { attempt_id, question_id } = b;
   const fala = String(b.fala || "").slice(0, 2000).trim();
   const segundos = Math.max(0, Math.min(3600, Math.round(+b.segundos || 0)));
