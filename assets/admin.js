@@ -11,7 +11,7 @@ const $app = document.getElementById('app');
 const ADM = { admin: true };
 
 const NAV = [['#/admin', 'Painel'], ['#/admin/colaboradores', 'Colaboradores'], ['#/admin/lote', 'Matrícula em lote'], ['#/admin/grupos', 'Grupos'], ['#/admin/cursos', 'Cursos'],
-  ['#/admin/trilhas', 'Trilhas'], ['#/admin/relatorios', 'Relatórios'], ['#/admin/biblioteca', 'Biblioteca'], ['#/admin/acessos', 'Acessos'], ['#/admin/historico', 'Histórico de ações'], ['#/admin/importar', 'Importar conteúdo']];
+  ['#/admin/trilhas', 'Trilhas'], ['#/admin/relatorios', 'Relatórios'], ['#/admin/ranking', 'Ranking'], ['#/admin/biblioteca', 'Biblioteca'], ['#/admin/acessos', 'Acessos'], ['#/admin/historico', 'Histórico de ações'], ['#/admin/importar', 'Importar conteúdo']];
 function shell(title, kicker, body) {
   const cur = location.hash;
   const on = (h) => h === '#/admin' ? cur === '#/admin' : cur.startsWith(h);
@@ -19,6 +19,7 @@ function shell(title, kicker, body) {
     <div><span class="kicker">${esc(kicker || 'Administração')}</span><h1 class="h1" style="margin-top:8px">${esc(title)}</h1><hr class="rule"><div id="adm">${body || ''}</div></div></div></div>`;
   return document.getElementById('adm');
 }
+E.adminShell = shell; E.loadXlsx = () => loadXlsx();
 const csvCell = (v) => { const s = v == null ? '' : String(v); return /[;"\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
 function downloadCsv(name, header, rows) {
   const csv = '﻿' + [header.join(';')].concat(rows.map(r => r.map(csvCell).join(';'))).join('\n');

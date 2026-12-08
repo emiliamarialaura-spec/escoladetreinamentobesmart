@@ -1,0 +1,56 @@
+/* Escola be.smart · Ranking dos comerciais (usa as cores e fontes da Escola) */
+.rk [data-sec] > .section:first-child{margin-top:var(--s3)}
+.rk .section{margin-top:var(--s5)}
+.rk-status{display:flex;flex-wrap:wrap;gap:8px 24px;font-size:13px;color:var(--fg3);margin-top:var(--s1)}
+.rk-status b{color:var(--fg2);font-weight:600}
+.rk #rkPendente{margin-top:var(--s2)}
+.rk-quem{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 16px;margin:var(--s1) 0 var(--s2)}
+.rk-posicao{display:flex;align-items:center;gap:var(--s3);flex-wrap:wrap}
+.rk-num{font-size:clamp(56px,9vw,88px);font-weight:300;line-height:1;color:var(--accent-deep);letter-spacing:-.02em}
+[data-theme="dark"] .rk-num{color:var(--tint3)}
+.rk-req{display:flex;flex-direction:column;gap:var(--s3)}
+.rk-linha{display:flex;justify-content:space-between;align-items:center;gap:var(--s2);flex-wrap:wrap;margin-bottom:8px;font-size:15px}
+.rk-rot{font-weight:600;color:var(--fg)}
+.rk-trilho{height:8px;border-radius:999px;background:var(--surface);overflow:hidden}
+.rk-trilho i{display:block;height:100%;background:var(--accent);border-radius:999px}
+.rk-trilho.ok i{background:var(--accent-deep)}
+[data-theme="dark"] .rk-trilho{background:var(--line)}
+.rk-caminho{display:flex;justify-content:space-between;align-items:center;gap:var(--s2);padding:14px 0;border-bottom:1px solid var(--line)}
+.rk-caminho:last-child{border-bottom:0}
+.rk-caminho b{color:var(--accent-deep);font-size:18px;white-space:nowrap}
+[data-theme="dark"] .rk-caminho b{color:var(--tint3)}
+.rk-venda{padding-bottom:var(--s2);margin-bottom:var(--s2);border-bottom:1px solid var(--line)}
+.rk-venda-campos{display:grid;grid-template-columns:minmax(180px,1fr) minmax(140px,1fr) auto;gap:var(--s2);align-items:end}
+.rk-marcar{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:14px;color:var(--fg2);cursor:pointer}
+.rk-antes-depois{display:flex;align-items:center;gap:var(--s3);margin:var(--s2) 0;flex-wrap:wrap}
+.rk-v{font-size:48px;font-weight:300;line-height:1}
+.rk-v.rk-novo{color:var(--accent)}
+.rk-lista li{padding:8px 0;border-bottom:1px solid var(--line);color:var(--fg2)}
+.rk-lista li:last-child{border-bottom:0}
+.rk-eu td{background:var(--tint1)}
+[data-theme="dark"] .rk-eu td{background:var(--chip)}
+.rk-premio{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line)}
+.rk-premio:last-child{border-bottom:0}
+.rk-premio.p1 b{color:var(--accent)}
+.rk-escuro{background:var(--accent-deep);border-color:transparent;color:#fff}
+.rk-escuro p,.rk-escuro .h3,.rk-escuro .h2{color:#fff}
+.rk-escuro .kicker{color:var(--tint3)}
+.rk-grande{font-size:36px;font-weight:300;line-height:1.1;margin:8px 0 4px;color:var(--fg)}
+.rk-formula{display:flex;align-items:center;justify-content:center;gap:var(--s3);flex-wrap:wrap;padding:var(--s4)}
+.rk-fracao{display:inline-flex;flex-direction:column;text-align:center}
+.rk-fracao span{padding:6px 12px}
+.rk-fracao span:first-child{border-bottom:2px solid var(--fg)}
+.rk-passo{font-size:11px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--kicker);margin:12px 0 4px}
+.rk-destaque{color:var(--accent-deep)}
+[data-theme="dark"] .rk-destaque{color:var(--tint3)}
+.rk-total{display:flex;justify-content:space-between;align-items:center;gap:var(--s2);flex-wrap:wrap}
+.rk-estrategia{display:flex;gap:var(--s2);padding:var(--s2) 0;border-bottom:1px solid var(--line)}
+.rk-estrategia:last-of-type{border-bottom:0}
+.rk-n{flex-shrink:0;width:32px;height:32px;border-radius:50%;background:var(--chip);color:var(--chip-fg);display:flex;align-items:center;justify-content:center;font-weight:600}
+@media (max-width:640px){.rk-venda-campos{grid-template-columns:1fr}}
+/* admin */
+.rk-acesso{display:flex;justify-content:space-between;align-items:center;gap:var(--s2);padding:12px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.rk-acesso .acoes{display:flex;gap:8px;align-items:center;flex-wrap:nowrap}
+.rk-acesso select{min-width:220px;width:auto}
+.rk-pct{display:grid;grid-template-columns:1fr 120px;gap:8px 16px;align-items:center}
+.rk-venda .field{margin-bottom:0}

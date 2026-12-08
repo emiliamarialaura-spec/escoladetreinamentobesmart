@@ -217,14 +217,14 @@ window.Escola.downloadFile = downloadFile;
 
 /* ---------------------------------------------------------- navegação */
 const NAV = [
-  ['#/', 'Início'], ['#/cursos', 'Cursos'], ['#/trilhas', 'Trilhas'], ['#/biblioteca', 'Biblioteca'], ['#/ranking', 'Ranking'], ['#/aprendizado', 'Meu aprendizado']
+  ['#/', 'Início'], ['#/cursos', 'Cursos'], ['#/trilhas', 'Trilhas'], ['#/biblioteca', 'Biblioteca'], ['#/aprendizado', 'Meu aprendizado']
 ];
 function renderChrome() {
   const top = document.getElementById('topbar');
   const logged = !!(S.session && S.profile);
   top.hidden = !logged;
   if (!logged) return;
-  const nav = NAV.concat(S.profile.role === 'admin' ? [['#/admin', 'Administração']] : []);
+  const nav = NAV.slice(0, 4).concat(S.profile.role === 'admin' || S.rk ? [['#/ranking', 'Ranking']] : [], NAV.slice(4), S.profile.role === 'admin' ? [['#/admin', 'Administração']] : []);
   const cur = location.hash || '#/';
   const isOn = (h) => h === '#/' ? (cur === '#/' || cur === '' || cur === '#') : cur.startsWith(h);
   document.getElementById('mainnav').innerHTML = nav.map(([h, t]) => `<a href="${h}" class="${isOn(h) ? 'on' : ''}">${t}</a>`).join('');
@@ -286,6 +286,8 @@ async function loadProfile() {
   S.profile = data;
   const gs = await q(sb.from('profile_groups').select('group_id, groups(name)').eq('profile_id', uid)).catch(() => []);
   S.groups = gs.map(g => g.groups && g.groups.name).filter(Boolean);
+  // Vínculo com o Ranking dos comerciais (null se a pessoa não estiver no ranking)
+  S.rk = await q(sb.from('ranking_vinculos').select('nome,papel').eq('profile_id', uid).maybeSingle()).catch(() => null);
 }
 
 /* ---------------------------------------------------------- telas sem login */
@@ -833,15 +835,6 @@ on('/aprendizado', async () => {
   </div>`;
   $app.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { $app.querySelectorAll('[data-tab]').forEach(x => x.setAttribute('aria-selected', x === b)); $app.querySelectorAll('[data-panel]').forEach(p => p.hidden = p.dataset.panel !== b.dataset.tab); });
   hydrateCovers($app);
-});
-
-/* ---------------------------------------------------------- RANKING */
-const RANKING_URL = 'https://rankingbesmart.netlify.app/';
-on('/ranking', async () => {
-  $app.innerHTML = `<div class="wrap"><div class="section-head"><div><span class="kicker">Comercial</span><h1 class="h1" style="margin-top:8px">Ranking dos comerciais</h1></div><a class="btn btn-secondary btn-sm" href="${RANKING_URL}" target="_blank" rel="noopener">Abrir em nova aba</a></div>
-    <p class="muted" style="margin-top:8px">Entre com o usuário e a senha do Ranking. Se a tela abaixo não carregar, use o botão Abrir em nova aba.</p>
-    <div class="card" style="margin-top:24px;padding:0;overflow:hidden"><iframe src="${RANKING_URL}" title="Ranking dos comerciais" style="display:block;width:100%;height:calc(100vh - 220px);min-height:640px;border:0" loading="lazy"></iframe></div>
-  </div>`;
 });
 
 /* ---------------------------------------------------------- CERTIFICADO */
