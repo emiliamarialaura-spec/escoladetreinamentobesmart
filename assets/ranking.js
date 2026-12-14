@@ -190,11 +190,12 @@ function renderProxima() {
     const v = { fat: R.quantoFalta(base.comerciais, eu, a.nome, 'fat'), neg: R.quantoFalta(base.comerciais, eu, a.nome, 'neg'), reun: R.quantoFalta(base.comerciais, eu, a.nome, 'reun') };
     // Leitura do resultado: normal, precisa passar o líder do critério, ou acima de 2x o maior do time (inviável)
     const NOME_CRIT = { fat: 'faturamento', neg: 'negócios fechados', reun: 'reuniões realizadas' };
+    const NOME_CURTO = { fat: 'faturamento', neg: 'negócios', reun: 'reuniões' };
     const linha = (rot, crit, x, fmt, fmtTotal) => {
       if (x == null) return `<div class="rk-caminho"><span>${rot}</span><span class="muted">Não alcança só com este critério</span></div>`;
       const total = (meu()[crit] || 0) + x, max = calc.mm[crit].max;
       const nota = (t) => `<div class="meta" style="flex-basis:100%;margin-top:-6px">${t}</div>`;
-      if (total > 2 * max) return `<div class="rk-caminho" style="flex-wrap:wrap"><span>${rot}</span><span class="muted">Não alcança na prática</span>${nota(`Seriam ${fmtTotal(total)} no mês. Combine critérios no <button class="link-btn" data-ir="simulador">Simulador de vendas</button>.`)}</div>`;
+      if (total > 2 * max) return `<div class="rk-caminho" style="flex-wrap:wrap"><span>${rot}</span><span class="muted">Não alcança na prática</span>${nota(`Só com ${NOME_CURTO[crit]}, seriam ${fmtTotal(total)} no mês, um número fora da realidade. Por isso não dá para chegar só com este critério. O caminho real é somar faturamento, negócios e reuniões. Teste essa combinação no <button class="link-btn" data-ir="simulador">Simulador de vendas</button>.`)}</div>`;
       if (total > max) {
         const lider = calc.lista.find((c) => c.nome !== eu && (c[crit] || 0) === max);
         const quem = lider ? `superar ${esc(lider.nome)}, que hoje tem o maior resultado do time em ${NOME_CRIT[crit]}` : `superar o maior resultado do time em ${NOME_CRIT[crit]}`;
@@ -203,9 +204,9 @@ function renderProxima() {
       return `<div class="rk-caminho"><span>${rot}</span><b>+${fmt(x)}</b></div>`;
     };
     $('rkCaminhos').innerHTML = `<p class="muted" style="margin:16px 0 8px">Diferença hoje · <b>${p1(a.total - meu().total)} pontos</b>. Três caminhos possíveis:</p>
-      ${linha('Só com faturamento', 'fat', v.fat, (x) => reaisK(Math.ceil(x / 1000) * 1000), (t) => reaisK(Math.ceil(t / 1000) * 1000) + ' de faturamento')}
-      ${linha('Só com negócios fechados', 'neg', v.neg, (x) => plural(x, 'negócio', 'negócios'), (t) => plural(t, 'negócio', 'negócios'))}
-      ${linha('Só com reuniões realizadas', 'reun', v.reun, (x) => plural(x, 'reunião', 'reuniões'), (t) => plural(t, 'reunião', 'reuniões'))}`;
+      ${linha('Só com faturamento', 'fat', v.fat, (x) => reaisK(Math.ceil(x / 1000) * 1000), (t) => reaisK(Math.ceil(t / 1000) * 1000))}
+      ${linha('Só com negócios fechados', 'neg', v.neg, (x) => plural(x, 'negócio', 'negócios'), (t) => nf0.format(t))}
+      ${linha('Só com reuniões realizadas', 'reun', v.reun, (x) => plural(x, 'reunião', 'reuniões'), (t) => nf0.format(t))}`;
   };
   $('rkAlvo').onchange = desenhar; desenhar();
 }
