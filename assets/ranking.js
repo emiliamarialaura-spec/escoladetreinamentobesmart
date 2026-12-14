@@ -178,7 +178,8 @@ function renderProxima() {
   const alvoNome = acima.some((a) => a.nome === sel) ? sel : acima[acima.length - 1].nome;
   box.innerHTML = `
   <section class="section">${kicker('01', 'Próxima posição')}
-    <h2 class="h2" style="margin-top:8px">Distância para a próxima posição</h2><p class="muted" style="margin:4px 0 16px">Escolha quem ultrapassar. A conta considera que os números dos outros não mudam.</p>
+    <h2 class="h2" style="margin-top:8px">Distância para a próxima posição</h2><p class="muted" style="margin:4px 0 8px">Escolha quem ultrapassar. A conta considera que os números dos outros não mudam.</p>
+    <p class="muted" style="margin:0 0 16px">A pontuação é relativa: cada critério compara você com o maior resultado do time. Quando a meta exige passar quem lidera aquele critério, a régua muda e o valor necessário sobe bastante.</p>
     <div class="card"><div class="field" style="max-width:520px"><label for="rkAlvo">Ultrapassar</label><select class="input" id="rkAlvo">
       ${acima.map((a) => `<option value="${esc(a.nome)}" ${a.nome === alvoNome ? 'selected' : ''}>${a.pos}º ${esc(a.nome)} · ${p1(a.total)} pontos${a.elegivel ? '' : ' · não elegível'}</option>`).join('')}
     </select></div><div id="rkCaminhos"></div></div>
@@ -187,11 +188,24 @@ function renderProxima() {
   const desenhar = () => {
     const a = calc.lista.find((c) => c.nome === $('rkAlvo').value);
     const v = { fat: R.quantoFalta(base.comerciais, eu, a.nome, 'fat'), neg: R.quantoFalta(base.comerciais, eu, a.nome, 'neg'), reun: R.quantoFalta(base.comerciais, eu, a.nome, 'reun') };
-    const linha = (rot, x, fmt) => `<div class="rk-caminho"><span>${rot}</span>${x == null ? `<span class="muted">Não alcança só com este critério</span>` : `<b>+${fmt(x)}</b>`}</div>`;
+    // Leitura do resultado: normal, precisa passar o líder do critério, ou acima de 2x o maior do time (inviável)
+    const NOME_CRIT = { fat: 'faturamento', neg: 'negócios fechados', reun: 'reuniões realizadas' };
+    const linha = (rot, crit, x, fmt, fmtTotal) => {
+      if (x == null) return `<div class="rk-caminho"><span>${rot}</span><span class="muted">Não alcança só com este critério</span></div>`;
+      const total = (meu()[crit] || 0) + x, max = calc.mm[crit].max;
+      const nota = (t) => `<div class="meta" style="flex-basis:100%;margin-top:-6px">${t}</div>`;
+      if (total > 2 * max) return `<div class="rk-caminho" style="flex-wrap:wrap"><span>${rot}</span><span class="muted">Não alcança na prática</span>${nota(`Seriam ${fmtTotal(total)} no mês. Combine critérios no <button class="link-btn" data-ir="simulador">Simulador de vendas</button>.`)}</div>`;
+      if (total > max) {
+        const lider = calc.lista.find((c) => c.nome !== eu && (c[crit] || 0) === max);
+        const quem = lider ? `superar ${esc(lider.nome)}, que hoje tem o maior resultado do time em ${NOME_CRIT[crit]}` : `superar o maior resultado do time em ${NOME_CRIT[crit]}`;
+        return `<div class="rk-caminho" style="flex-wrap:wrap"><span>${rot}</span><b>+${fmt(x)}</b>${nota(`Valor alto porque seria preciso ${quem}. Ao passar essa marca, a régua muda e a conta deixa de ser proporcional.`)}</div>`;
+      }
+      return `<div class="rk-caminho"><span>${rot}</span><b>+${fmt(x)}</b></div>`;
+    };
     $('rkCaminhos').innerHTML = `<p class="muted" style="margin:16px 0 8px">Diferença hoje · <b>${p1(a.total - meu().total)} pontos</b>. Três caminhos possíveis:</p>
-      ${linha('Só com faturamento', v.fat, (x) => reaisK(Math.ceil(x / 1000) * 1000))}
-      ${linha('Só com negócios fechados', v.neg, (x) => plural(x, 'negócio', 'negócios'))}
-      ${linha('Só com reuniões realizadas', v.reun, (x) => plural(x, 'reunião', 'reuniões'))}`;
+      ${linha('Só com faturamento', 'fat', v.fat, (x) => reaisK(Math.ceil(x / 1000) * 1000), (t) => reaisK(Math.ceil(t / 1000) * 1000) + ' de faturamento')}
+      ${linha('Só com negócios fechados', 'neg', v.neg, (x) => plural(x, 'negócio', 'negócios'), (t) => plural(t, 'negócio', 'negócios'))}
+      ${linha('Só com reuniões realizadas', 'reun', v.reun, (x) => plural(x, 'reunião', 'reuniões'), (t) => plural(t, 'reunião', 'reuniões'))}`;
   };
   $('rkAlvo').onchange = desenhar; desenhar();
 }
