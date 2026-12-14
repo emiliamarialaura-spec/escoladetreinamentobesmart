@@ -212,6 +212,15 @@ function renderProxima() {
 }
 
 /* ---------- Simulador de vendas ---------- */
+// Valor com separador de milhar enquanto digita (ex.: 150.000 ou 1.250,50)
+const fmtMil = (s) => { s = String(s || '').replace(/[^\d,]/g, ''); const [i, ...d] = s.split(','); const int = i.replace(/^0+(?=\d)/, '').replace(/\B(?=(\d{3})+(?!\d))/g, '.'); return d.length ? int + ',' + d.join('').slice(0, 2) : int; };
+const numMil = (s) => +String(s || '').replace(/\./g, '').replace(',', '.') || 0;
+function mascarar(el) {
+  const antes = el.value.slice(0, el.selectionStart).replace(/[^\d,]/g, '').length;
+  el.value = fmtMil(el.value);
+  let p = 0, n = 0; while (p < el.value.length && n < antes) { if (/[\d,]/.test(el.value[p])) n++; p++; }
+  try { el.setSelectionRange(p, p); } catch (e) { }
+}
 function renderSimulador() {
   const opcoes = (sel) => R.TABELA.map((t) => `<option value="${t.id}" ${t.id === sel ? 'selected' : ''}>${t.nome}</option>`).join('');
   const reunV = $('rkReun') ? $('rkReun').value : '';
@@ -223,7 +232,7 @@ function renderSimulador() {
       const t = R.TABELA.find((x) => x.id === v.prod);
       return `<div class="rk-venda" data-i="${i}"><div class="rk-venda-campos">
         <div class="field"><label>Produto</label><select class="input" data-c="prod">${opcoes(v.prod)}</select></div>
-        <div class="field"><label>${esc(t.unidade)}</label><input class="input" type="number" min="0" inputmode="decimal" data-c="valor" value="${esc(v.valor)}" placeholder="0"></div>
+        <div class="field"><label>${esc(t.unidade)}</label><input class="input" type="text" inputmode="decimal" autocomplete="off" data-c="valor" value="${esc(fmtMil(v.valor))}" placeholder="0"></div>
         <button class="btn btn-ghost btn-sm" data-rem="${i}">Remover</button></div>
         <label class="rk-marcar"><input type="checkbox" data-c="novo" ${v.novo ? 'checked' : ''}> Ainda não vendi ${esc(t.nome)} este mês · conta como produto novo</label></div>`; }).join('')}</div>
       <button class="btn btn-secondary btn-sm" id="rkMais" style="margin-top:16px">Adicionar venda</button>
@@ -237,15 +246,15 @@ function renderSimulador() {
   });
   const lv = $('rkVendas');
   lv.addEventListener('change', (e) => { sinc(); if (e.target.dataset.c === 'prod') renderSimulador(); else resultado(); });
-  lv.addEventListener('input', () => { sinc(); resultado(); });
+  lv.addEventListener('input', (e) => { if (e.target.dataset.c === 'valor') mascarar(e.target); sinc(); resultado(); });
   lv.addEventListener('click', (e) => { const b = e.target.closest('[data-rem]'); if (!b) return; sinc(); vendas.splice(+b.dataset.rem, 1); if (!vendas.length) vendas.push({ prod: 'consorcio', valor: '', novo: false }); renderSimulador(); });
   $('rkMais').onclick = () => { sinc(); vendas.push({ prod: 'consorcio', valor: '', novo: false }); renderSimulador(); };
   $('rkReun').oninput = resultado;
   resultado();
 }
 function resultado() {
-  const validas = vendas.filter((v) => +v.valor > 0);
-  const fat = validas.reduce((s, v) => s + (+v.valor) * R.TABELA.find((t) => t.id === v.prod).pct / 100, 0);
+  const validas = vendas.filter((v) => numMil(v.valor) > 0);
+  const fat = validas.reduce((s, v) => s + numMil(v.valor) * R.TABELA.find((t) => t.id === v.prod).pct / 100, 0);
   const novos = new Set(validas.filter((v) => v.novo).map((v) => v.prod)).size;
   const d = { fat, neg: validas.length, reun: Math.max(0, Math.floor(+$('rkReun').value || 0)), prod: novos };
   const box = $('rkResultado');
