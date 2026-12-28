@@ -25,6 +25,13 @@
       <button class="icon-btn" id="btnTheme" aria-label="Alternar tema claro e escuro">
         <svg viewBox="0 0 16 16" width="15" height="15"><path d="M13.5 9.5A6 6 0 116.5 2.5 5 5 0 0013.5 9.5Z" stroke="currentColor" stroke-width="1.3" fill="none" stroke-linejoin="round"/></svg>
       </button>
+      <div class="sino">
+        <button class="icon-btn" id="btnSino" aria-label="Avisos" aria-haspopup="true" aria-expanded="false" hidden>
+          <svg viewBox="0 0 16 16" width="16" height="16"><path d="M8 2a4 4 0 00-4 4v2.5L2.8 11h10.4L12 8.5V6a4 4 0 00-4-4ZM6.5 13a1.5 1.5 0 003 0" stroke="currentColor" stroke-width="1.3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span class="sino-n" id="sinoN" hidden></span>
+        </button>
+        <div class="dropdown sino-pop" id="sinoPop" hidden></div>
+      </div>
       <div class="usermenu">
         <button class="user-btn" id="btnUser" aria-haspopup="true" aria-expanded="false"><span class="avatar" id="avatar"></span><span class="user-name" id="userName"></span></button>
         <div class="dropdown" id="userDrop" hidden>
@@ -52,5 +59,7 @@
 <script src="assets/ranking-admin.js"></script>
 <script src="assets/quiz-voz.js"></script>
 <script src="assets/quiz-voz-admin.js"></script>
+<script src="assets/encontros.js"></script>
+<script src="assets/encontros-admin.js"></script>
 </body>
 </html>

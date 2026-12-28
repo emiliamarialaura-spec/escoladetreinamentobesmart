@@ -10,8 +10,8 @@ const { sb, esc, q, rpc, toast, modal, confirmBox, errMsg, fmtDate, fmtDateTime,
 const $app = document.getElementById('app');
 const ADM = { admin: true };
 
-const NAV = [['#/admin', 'Painel'], ['#/admin/colaboradores', 'Colaboradores'], ['#/admin/lote', 'Matrícula em lote'], ['#/admin/grupos', 'Grupos'], ['#/admin/cursos', 'Cursos'],
-  ['#/admin/trilhas', 'Trilhas'], ['#/admin/relatorios', 'Relatórios'], ['#/admin/ranking', 'Ranking'], ['#/admin/quiz-voz', 'Quiz por voz'], ['#/admin/biblioteca', 'Biblioteca'], ['#/admin/acessos', 'Acessos'], ['#/admin/historico', 'Histórico de ações'], ['#/admin/importar', 'Importar conteúdo']];
+const NAV = [['#/admin', 'Painel'], ['#/admin/colaboradores', 'Colaboradores'], ['#/admin/lote', 'Matrícula em lote'], ['#/admin/grupos', 'Grupos'], ['#/admin/lideres', 'Líderes'], ['#/admin/encontros', 'Encontros'], ['#/admin/avisos', 'Avisos'], ['#/admin/duvidas', 'Dúvidas'], ['#/admin/cursos', 'Cursos'],
+  ['#/admin/trilhas', 'Trilhas'], ['#/admin/relatorios', 'Relatórios'], ['#/admin/desempenho', 'Questões e aulas'], ['#/admin/ranking', 'Ranking'], ['#/admin/quiz-voz', 'Quiz por voz'], ['#/admin/biblioteca', 'Biblioteca'], ['#/admin/acessos', 'Acessos'], ['#/admin/historico', 'Histórico de ações'], ['#/admin/importar', 'Importar conteúdo']];
 function shell(title, kicker, body) {
   const cur = location.hash;
   const on = (h) => h === '#/admin' ? cur === '#/admin' : cur.startsWith(h);
@@ -25,6 +25,7 @@ function downloadCsv(name, header, rows) {
   const csv = '﻿' + [header.join(';')].concat(rows.map(r => r.map(csvCell).join(';'))).join('\n');
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); a.download = name; document.body.appendChild(a); a.click(); a.remove();
 }
+E.downloadCsv = downloadCsv;
 const cpfOk = (v) => { const d = String(v || '').replace(/\D/g, ''); if (d.length !== 11 || /^(\d)\1{10}$/.test(d)) return false;
   const dv = (n) => { let s = 0; for (let i = 0; i < n; i++) s += +d[i] * (n + 1 - i); const r = (s * 10) % 11; return r === 10 ? 0 : r; };
   return dv(9) === +d[9] && dv(10) === +d[10]; };
@@ -416,7 +417,7 @@ E.on('/admin/curso/:id', async (id) => {
       <div class="row" style="margin-top:16px"><button class="btn btn-primary" id="cSave">Salvar dados do curso</button><span class="spacer"></span><button class="link-btn" id="cDel">Excluir curso</button></div></div>
 
     <div class="editor-block"><div class="row" style="justify-content:space-between"><span class="kicker">02 · Módulos e aulas</span><button class="btn btn-secondary btn-sm" id="addMod">Adicionar módulo</button></div>
-      ${mods.map((m, k) => `<div style="margin-top:24px"><div class="row"><b style="color:var(--accent)">${pad2(k + 1)}</b><span class="h3" style="flex:1">${esc(m.title)}</span><button class="link-btn" data-mup="${m.id}">Subir</button>·<button class="link-btn" data-med="${m.id}">Renomear</button>·<button class="link-btn" data-mdel="${m.id}">Excluir</button></div>
+      ${mods.map((m, k) => `<div style="margin-top:24px"><div class="row"><b style="color:var(--accent)">${pad2(k + 1)}</b><span class="h3" style="flex:1">${esc(m.title)}${m.abre_em || m.abre_apos_dias ? `<span class="mini" style="display:block">${[m.abre_em && `Abre em ${fmtDateTime(m.abre_em)}`, m.abre_apos_dias && `Abre ${m.abre_apos_dias} dia(s) depois do início do curso`].filter(Boolean).join(' · ')}</span>` : ''}</span><button class="link-btn" data-mup="${m.id}">Subir</button>·<button class="link-btn" data-med="${m.id}">Renomear</button>·<button class="link-btn" data-mab="${m.id}">Abertura</button>·<button class="link-btn" data-mdel="${m.id}">Excluir</button></div>
         ${lessons.filter(l => l.module_id === m.id).map((l, j, arr) => `<div class="editor-row"><span class="mini">${pad2(j + 1)}</span><span class="t">${esc(l.title)}<div class="mini">${l.video_path ? 'Vídeo protegido na Escola' : l.content_html ? 'Leitura' : 'Vídeo em preparação'}${l.duration_sec ? ' · ' + fmtMin(l.duration_sec) : ''}</div></span>
           <button class="link-btn" data-lup="${l.id}" ${j === 0 ? 'disabled' : ''}>Subir</button>·<button class="link-btn" data-led="${l.id}">Editar</button>·<button class="link-btn" data-ldel="${l.id}">Excluir</button></div>`).join('')}
         <div style="margin-top:8px"><button class="btn btn-ghost btn-sm" data-ladd="${m.id}">Adicionar aula</button></div></div>`).join('') || '<p class="muted" style="margin-top:16px">Nenhum módulo ainda.</p>'}</div>
@@ -448,6 +449,14 @@ E.on('/admin/curso/:id', async (id) => {
     $('#cDel').onclick = async () => { if (!(await confirmBox(`Excluir o curso "${c.title}" com todas as aulas, quizzes e o progresso dos alunos? Não dá para desfazer.`, 'Excluir curso'))) return; try { await q(sb.from('courses').delete().eq('id', id)); E.invalidate(); location.hash = '#/admin/cursos'; } catch (e) { toast(errMsg(e)); } };
     $('#addMod').onclick = async () => { const t = prompt('Nome do módulo'); if (!t) return; await q(sb.from('modules').insert({ course_id: id, title: t, sort: mods.length + 1 })); draw(); };
     box.querySelectorAll('[data-med]').forEach(b => b.onclick = async () => { const m = mods.find(x => x.id === b.dataset.med); const t = prompt('Nome do módulo', m.title); if (!t) return; await q(sb.from('modules').update({ title: t }).eq('id', m.id)); draw(); });
+    box.querySelectorAll('[data-mab]').forEach(b => b.onclick = () => {
+      const m = mods.find(x => x.id === b.dataset.mab), d = m.abre_em && new Date(m.abre_em);
+      const { card, close } = modal(`<div class="modal-head"><div><span class="kicker">Abertura do módulo</span><div class="h2">${esc(m.title)}</div></div></div>
+        <div class="field"><label for="abE">Abrir numa data (igual para todos)</label><input class="input" type="datetime-local" id="abE" value="${d ? new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16) : ''}"></div>
+        <div class="field"><label for="abD">Ou abrir quantos dias depois que a pessoa começar</label><input class="input" type="number" min="0" max="365" id="abD" value="${m.abre_apos_dias || ''}"><span class="mini">Conta dias corridos, incluindo fim de semana. No primeiro módulo, deixe vazio. Os dois campos vazios = sempre aberto.</span></div>
+        <div class="modal-actions"><button class="btn btn-ghost" data-close>Cancelar</button><button class="btn btn-primary" id="abS">Salvar</button></div>`);
+      card.querySelector('#abS').onclick = async () => { const e = card.querySelector('#abE').value, n = +card.querySelector('#abD').value || null; try { await q(sb.from('modules').update({ abre_em: e ? new Date(e).toISOString() : null, abre_apos_dias: n }).eq('id', m.id)); E.invalidate(); close(); toast('Abertura salva'); draw(); } catch (x) { toast(errMsg(x)); } };
+    });
     box.querySelectorAll('[data-mdel]').forEach(b => b.onclick = async () => { if (!(await confirmBox('Excluir o módulo com todas as suas aulas?', 'Excluir'))) return; await q(sb.from('modules').delete().eq('id', b.dataset.mdel)); draw(); });
     box.querySelectorAll('[data-mup]').forEach(b => b.onclick = () => swapSort('modules', mods, b.dataset.mup).then(draw));
     box.querySelectorAll('[data-lup]').forEach(b => b.onclick = () => { const l = lessons.find(x => x.id === b.dataset.lup); swapSort('lessons', lessons.filter(x => x.module_id === l.module_id), l.id).then(draw); });

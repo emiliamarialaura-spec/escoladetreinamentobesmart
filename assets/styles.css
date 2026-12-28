@@ -373,3 +373,37 @@ td .bar{min-width:80px}
 .toast{position:fixed;left:50%;bottom:var(--s3);transform:translateX(-50%);background:var(--ink900);color:#fff;padding:12px var(--s3);border-radius:8px;z-index:120;font-size:15px;font-weight:500;max-width:calc(100vw - 32px)}
 html[data-theme="dark"] .toast{background:#fff;color:var(--ink900)}
 .blur-guard .player video{filter:blur(24px)}
+
+/* ---------- encontros, avisos e dúvidas ---------- */
+.enc-lista{display:flex;flex-direction:column;gap:var(--s2);margin-top:var(--s2)}
+.enc{display:flex;gap:var(--s3);align-items:flex-start}
+.enc-data{width:64px;flex-shrink:0;text-align:center;background:var(--chip);color:var(--chip-fg);border-radius:8px;padding:8px 0;line-height:1.1}
+.enc-data b{display:block;font-size:28px;font-weight:300}
+.enc-data span{font-size:13px;font-weight:600}
+.enc-info{flex:1;min-width:0}
+.enc-codigo{font-size:clamp(56px,12vw,120px);font-weight:600;letter-spacing:.12em;color:var(--accent);line-height:1.2;margin:16px 0}
+.nps{border:0;margin-top:var(--s3)}
+.nps legend{font-weight:500;margin-bottom:var(--s1)}
+.nps-op{display:grid;grid-template-columns:repeat(11,1fr);gap:4px}
+.nps-op label{position:relative;cursor:pointer}
+.nps-op input{position:absolute;opacity:0;inset:0}
+.nps-op span{display:flex;align-items:center;justify-content:center;height:40px;border:1px solid var(--line);border-radius:6px;font-weight:500}
+.nps-op input:checked + span{background:var(--accent);border-color:var(--accent);color:#fff}
+.nps-op input:focus-visible + span{outline:2px solid var(--accent);outline-offset:2px}
+@media(max-width:560px){.nps-op{grid-template-columns:repeat(6,1fr)}.enc{gap:var(--s2);padding:var(--s2)}.enc-data{width:52px}}
+.sino{position:relative}
+.sino-n{position:absolute;top:-6px;right:-6px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:var(--accent-deep);color:#fff;font-size:12px;font-weight:600;line-height:20px;text-align:center}
+.sino-pop{width:min(360px,calc(100vw - 32px));max-height:70vh;overflow:auto;display:block}
+.sino-pop > .kicker{padding:12px}
+.sino-item{padding:12px;border-top:1px solid var(--line);font-size:15px}
+.sino-item.novo{background:var(--chip)}
+.sino-item p{font-size:14px;color:var(--fg2);white-space:pre-line}
+.dropdown .sino-item a{padding:0;color:var(--link)}
+.duvida{padding:var(--s2) 0;border-bottom:1px solid var(--line)}
+#btnSino{position:relative}
+@media(max-width:560px){.sino{position:static}.sino-pop{right:16px;top:60px}}
+/* menu com mais itens: uma linha só */
+.mainnav{gap:2px}
+.mainnav a{white-space:nowrap;padding:var(--s1) 9px}
+@media(max-width:1240px){.brand .sub{display:none}}
+@media(max-width:1140px){.mainnav{display:none}.only-mobile{display:flex}}

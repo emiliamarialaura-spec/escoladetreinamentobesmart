@@ -96,7 +96,7 @@ document.getElementById('btnTheme').onclick = () => applyTheme(document.document
 
 /* ---------------------------------------------------------- estado */
 const S = { session: null, profile: null, groups: [], cat: null, catAt: 0, sid: null, hb: null };
-window.Escola = { S, sb, esc, q, rpc, toast, modal, confirmBox, errMsg, fmtDate, fmtDateTime, fmtMin, fmtWork, pad2, uuid, render: () => route(), invalidate: () => { S.cat = null; }, LINK_SEC };
+window.Escola = { S, sb, esc, q, rpc, toast, modal, confirmBox, errMsg, fmtDate, fmtDateTime, fmtMin, fmtWork, pad2, uuid, render: () => route(), loadCatalog: () => loadCatalog(), invalidate: () => { S.cat = null; }, LINK_SEC };
 
 /* ---------------------------------------------------------- sessão única */
 async function startSessionGuard(isNewLogin) {
@@ -176,15 +176,29 @@ function nextItem(info) {
   const en = info.enroll;
   if (en && en.last_lesson_id) {
     const i = items.findIndex(x => x.id === en.last_lesson_id);
-    if (i >= 0 && !items[i].done) return items[i];
-    const after = items.slice(Math.max(i, 0)).find(x => !x.done);
+    if (i >= 0 && !items[i].done && !isLocked(info, items[i])) return items[i];
+    const after = items.slice(Math.max(i, 0)).find(x => !x.done && !isLocked(info, x));
     if (after) return after;
   }
-  return items.find(x => !x.done) || items[0];
+  return items.find(x => !x.done && !isLocked(info, x)) || items.find(x => !x.done) || items[0];
 }
 function itemHref(courseId, it) { return it.type === 'aula' ? `#/aula/${courseId}/${it.id}` : `#/quiz/${it.id}`; }
+// Módulo com data: devolve quando abre (texto) ou null se já está aberto
+function moduleWait(info, m) {
+  if (!m) return null;
+  let at = m.abre_em ? new Date(m.abre_em).getTime() : 0;
+  if (m.abre_apos_dias) {
+    if (!info.enroll || !info.enroll.started_at) return `abre ${m.abre_apos_dias} dia(s) depois que você começar o curso`;
+    const d = new Date(info.enroll.started_at); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + m.abre_apos_dias);
+    at = Math.max(at, d.getTime());
+  }
+  return at > Date.now() ? `abre em ${fmtDateTime(at)}` : null;
+}
+const lockMsg = (info, it) => { const w = moduleWait(info, it.module); return w ? `Este módulo ${w}.` : 'Conclua as etapas anteriores para liberar.'; };
 function isLocked(info, it) {
-  if (!info.course.sequential || S.profile.role === 'admin') return false;
+  if (S.profile.role === 'admin') return false;
+  if (moduleWait(info, it.module)) return true;
+  if (!info.course.sequential) return false;
   const i = info.items.indexOf(it);
   return info.items.slice(0, i).some(x => !x.done && (x.type === 'aula' || x.ref.required));
 }
@@ -218,14 +232,14 @@ window.Escola.showResult = (...a) => showResult(...a);
 
 /* ---------------------------------------------------------- navegação */
 const NAV = [
-  ['#/', 'Início'], ['#/cursos', 'Cursos'], ['#/trilhas', 'Trilhas'], ['#/biblioteca', 'Biblioteca'], ['#/aprendizado', 'Meu aprendizado']
+  ['#/', 'Início'], ['#/cursos', 'Cursos'], ['#/trilhas', 'Trilhas'], ['#/encontros', 'Encontros'], ['#/biblioteca', 'Biblioteca'], ['#/aprendizado', 'Meu aprendizado']
 ];
 function renderChrome() {
   const top = document.getElementById('topbar');
   const logged = !!(S.session && S.profile);
   top.hidden = !logged;
   if (!logged) return;
-  const nav = NAV.concat(S.profile.role === 'admin' || S.rk ? [['#/ranking', 'Ranking']] : [], S.profile.role === 'admin' ? [['#/admin', 'Administração']] : []);
+  const nav = NAV.concat(S.profile.role === 'admin' || S.rk ? [['#/ranking', 'Ranking']] : [], S.lidera ? [['#/equipe', 'Minha equipe']] : [], S.profile.role === 'admin' ? [['#/admin', 'Administração']] : []);
   const cur = location.hash || '#/';
   const isOn = (h) => h === '#/' ? (cur === '#/' || cur === '' || cur === '#') : cur.startsWith(h);
   document.getElementById('mainnav').innerHTML = nav.map(([h, t]) => `<a href="${h}" class="${isOn(h) ? 'on' : ''}">${t}</a>`).join('');
@@ -272,6 +286,7 @@ async function route() {
       catch (e) { console.error(e); $app.innerHTML = `<div class="wrap"><div class="empty"><div class="h2">Não foi possível carregar esta página</div><p class="muted" style="margin-top:8px">${esc(errMsg(e))}</p><p style="margin-top:16px"><a class="btn btn-secondary" href="#/">Voltar ao início</a></p></div></div>`; }
       $app.classList.remove('is-loading');
       $app.focus({ preventScroll: true });
+      if (window.Escola.sino) window.Escola.sino();
       return;
     }
   }
@@ -289,6 +304,8 @@ async function loadProfile() {
   S.groups = gs.map(g => g.groups && g.groups.name).filter(Boolean);
   // Vínculo com o Ranking dos comerciais (null se a pessoa não estiver no ranking)
   S.rk = await q(sb.from('ranking_vinculos').select('nome,papel').eq('profile_id', uid).maybeSingle()).catch(() => null);
+  // Lidera algum grupo? (mostra Minha equipe)
+  S.lidera = (await q(sb.from('lideres').select('group_id').eq('profile_id', uid)).catch(() => [])).length > 0;
 }
 
 /* ---------------------------------------------------------- telas sem login */
@@ -529,7 +546,7 @@ function modulesHtml(info, currentId, openAll) {
     const its = info.items.filter(i => i.module && i.module.id === m.id);
     const dn = its.filter(i => i.done).length;
     const open = openAll ? k === 0 || its.some(i => i.id === currentId) : its.some(i => i.id === currentId);
-    return `<div class="module ${open ? 'open' : ''}"><button class="module-head" type="button" aria-expanded="${open}"><span class="n">${pad2(k + 1)}</span><span class="t">${esc(m.title)}</span><span class="c">${dn}/${its.length}</span>
+    return `<div class="module ${open ? 'open' : ''}"><button class="module-head" type="button" aria-expanded="${open}"><span class="n">${pad2(k + 1)}</span><span class="t">${esc(m.title)}${moduleWait(info, m) ? `<small class="mini" style="display:block">${esc(moduleWait(info, m))}</small>` : ''}</span><span class="c">${dn}/${its.length}</span>
       <svg class="chev" width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M3 5l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
       <div class="module-items">${its.map(it => itemHtml(info, it, currentId)).join('')}</div></div>`;
   });
@@ -557,7 +574,7 @@ on('/aula/:cid/:lid', async (cid, lid) => {
   const idx = info.items.findIndex(i => i.id === lid);
   const it = info.items[idx];
   if (!it) { location.hash = `#/curso/${cid}`; return; }
-  if (isLocked(info, it)) { toast('Conclua as etapas anteriores para liberar esta aula.'); location.hash = `#/curso/${cid}`; return; }
+  if (isLocked(info, it)) { toast(lockMsg(info, it), 5000); location.hash = `#/curso/${cid}`; return; }
   const lesson = await q(sb.from('lessons').select('id,module_id,course_id,title,description,key_points,video_path,duration_sec,content_html,complete_pct,sort').eq('id', lid).single());
   const [mats, noteRow, rateRow] = await Promise.all([
     q(sb.from('materials').select('*').eq('lesson_id', lid)).catch(() => []),
@@ -583,12 +600,13 @@ on('/aula/:cid/:lid', async (cid, lid) => {
     <h1 class="h1" style="margin:8px 0 24px">${esc(lesson.title)}</h1>
     ${media}
     ${lesson.description ? `<p class="lead" style="margin-top:24px">${esc(lesson.description)}</p>` : ''}
-    <div class="tabs" role="tablist"><button role="tab" data-tab="t1" aria-selected="true">${hasText ? 'Conteúdo' : 'Resumo'}</button><button role="tab" data-tab="t2" aria-selected="false">Materiais${mats.length ? ` (${mats.length})` : ''}</button><button role="tab" data-tab="t3" aria-selected="false">Anotações</button></div>
+    <div class="tabs" role="tablist"><button role="tab" data-tab="t1" aria-selected="true">${hasText ? 'Conteúdo' : 'Resumo'}</button><button role="tab" data-tab="t2" aria-selected="false">Materiais${mats.length ? ` (${mats.length})` : ''}</button><button role="tab" data-tab="t3" aria-selected="false">Anotações</button><button role="tab" data-tab="t4" aria-selected="false">Dúvidas</button></div>
     <div data-panel="t1">${hasText ? `<div class="lesson-text">${lesson.content_html}</div>` : ''}
       ${kp.length ? `<span class="kicker" style="margin:${hasText ? '32px' : '0'} 0 16px">${kp.length} pontos-chave</span><ol class="keypoints">${kp.map(k => `<li>${esc(k)}</li>`).join('')}</ol>` : ''}
       ${!hasText && !kp.length ? '<p class="muted">Esta aula não tem resumo em texto.</p>' : ''}</div>
     <div data-panel="t2" hidden>${mats.length ? `<ul class="list-plain">${mats.map(m => `<li><button class="link-btn" data-dl="${esc(m.file_path)}" data-name="${esc(m.title)}">${esc(m.title)}</button></li>`).join('')}</ul>` : '<p class="muted">Nenhum material de apoio nesta aula.</p>'}</div>
     <div data-panel="t3" hidden><div class="field"><label for="note">Suas anotações (só você vê)</label><textarea class="input" id="note" rows="6">${esc(noteRow ? noteRow.body : '')}</textarea></div><button class="btn btn-secondary btn-sm" id="saveNote">Salvar anotação</button> <span class="mini" id="noteSt"></span></div>
+    <div data-panel="t4" hidden id="duvidas"></div>
     <div class="row" style="margin-top:32px;justify-content:space-between">
       <div class="rate"><span class="meta">A aula ajudou?</span><button data-rate="1" class="${rateRow && rateRow.value === 1 ? 'on' : ''}">Sim</button><button data-rate="-1" class="${rateRow && rateRow.value === -1 ? 'on' : ''}">Pode melhorar</button></div>
       <div id="doneBox"></div></div>
@@ -602,6 +620,7 @@ on('/aula/:cid/:lid', async (cid, lid) => {
     $app.querySelectorAll('[data-panel]').forEach(p => p.hidden = p.dataset.panel !== b.dataset.tab);
   });
   $app.querySelectorAll('[data-dl]').forEach(b => b.onclick = () => downloadFile(b.dataset.dl, b.dataset.name, { aula: lid }));
+  if (window.Escola.montarDuvidas) window.Escola.montarDuvidas(document.getElementById('duvidas'), lid);
   const saveNote = async () => {
     const body = document.getElementById('note').value;
     try { await q(sb.from('notes').upsert({ user_id: S.profile.id, lesson_id: lid, body, updated_at: new Date().toISOString() })); document.getElementById('noteSt').textContent = 'Salvo ' + new Date().toLocaleTimeString('pt-BR', { timeStyle: 'short' }); }
@@ -717,7 +736,7 @@ on('/quiz/:id', async (id) => {
   if (!z) { $app.innerHTML = `<div class="wrap"><div class="empty">Avaliação não encontrada ou não liberada.</div></div>`; return; }
   const info = cat.byCourse[z.course_id];
   const it = info.items.find(i => i.id === id);
-  if (it && isLocked(info, it)) { toast('Conclua as etapas anteriores para liberar esta avaliação.'); location.hash = `#/curso/${z.course_id}`; return; }
+  if (it && isLocked(info, it)) { toast(lockMsg(info, it), 5000); location.hash = `#/curso/${z.course_id}`; return; }
   const atts = cat.attempts.filter(a => a.quiz_id === id && a.finished_at);
   const open = cat.attempts.find(a => a.quiz_id === id && !a.finished_at);
   const best = atts.length ? Math.max(...atts.map(a => +a.score_pct)) : null;
